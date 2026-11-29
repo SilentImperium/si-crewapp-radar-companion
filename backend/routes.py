@@ -6,6 +6,7 @@ aiohttp ``request`` and returns a ``web.json_response``. The routes:
     POST /scan          {folder}         -> {folder, radar_available, repos[], count}
     POST /register      {owner, repo...} -> {ok, crew_id, radar_available, errors[]}
     POST /register-all  {folder}         -> {radar_available, registered, results[]}
+    POST /pick-folder   (no body)        -> {folder} (null when the user cancelled)
     GET  /registry      (no body)        -> {radar_available, entries[]}
 
 A single repo can be registered into the companion's own registry (always) and,
@@ -14,12 +15,13 @@ when Issue Radar is running, as a connected repo plus a crew (see :mod:`radar`).
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
 from aiohttp import web
 
-from . import _host, radar, registry, scanner
+from . import _host, picker, radar, registry, scanner
 
 logger = logging.getLogger("kirocrew.app.si-crewapp-radar-companion")
 
@@ -192,6 +194,16 @@ async def _register_all(request: web.Request) -> web.Response:
     )
 
 
+async def _pick_folder(request: web.Request) -> web.Response:
+    # The native dialog blocks its thread for as long as it is open; keep the
+    # gateway's event loop free while the user is choosing.
+    try:
+        path = await asyncio.to_thread(picker.pick_folder)
+    except Exception as exc:  # noqa: BLE001
+        return web.json_response({"error": f"folder picker failed: {exc}"}, status=500)
+    return web.json_response({"folder": path})
+
+
 async def _registry(request: web.Request) -> web.Response:
     entries = registry.load()
     radar_ok = radar.available()
@@ -213,5 +225,6 @@ def register_routes(ctx: Any) -> list[_host.Route]:
         _host.Route("POST", "scan", _scan),
         _host.Route("POST", "register", _register),
         _host.Route("POST", "register-all", _register_all),
+        _host.Route("POST", "pick-folder", _pick_folder),
         _host.Route("GET", "registry", _registry),
     ]

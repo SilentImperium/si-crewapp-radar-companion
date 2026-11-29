@@ -15,6 +15,7 @@ import {
   registerRepo,
   registerAll,
   getRegistry,
+  pickFolder,
 } from "./lib.mjs"
 
 const React = window.__kirocrew_modules.react
@@ -146,6 +147,7 @@ export default function RadarCompanionApp() {
   const [radarAvailable, setRadarAvailable] = useState(true)
   const [registry, setRegistry] = useState([])
   const [busy, setBusy] = useState(false)
+  const [picking, setPicking] = useState(false)
   const [regBusy, setRegBusy] = useState({})
   const [error, setError] = useState("")
   const [flash, setFlash] = useState("")
@@ -181,6 +183,19 @@ export default function RadarCompanionApp() {
       setBusy(false)
     }
   }, [folder, loadRegistry])
+
+  const doPick = useCallback(async () => {
+    setPicking(true)
+    setError("")
+    try {
+      const data = await pickFolder()
+      if (data.folder) setFolder(data.folder)
+    } catch (e) {
+      setError(e.message || String(e))
+    } finally {
+      setPicking(false)
+    }
+  }, [])
 
   const doRegisterAll = useCallback(async () => {
     if (!folder.trim()) return
@@ -258,6 +273,9 @@ export default function RadarCompanionApp() {
         onChange: (e) => setFolder(e.target.value),
         onKeyDown: (e) => { if (e.key === "Enter") doScan() },
       }),
+      h("button", { className: "rc-btn rc-btn-ghost", disabled: picking || busy, onClick: doPick },
+        picking ? h(LoaderCircle, { size: 15 }) : h(FolderOpen, { size: 15 }),
+        "Browse…"),
       h("button", { className: "rc-btn", disabled: busy || !folder.trim(), onClick: doScan },
         busy ? h(LoaderCircle, { size: 15, className: "" }) : h(RefreshCw, { size: 15 }),
         "Scan"),

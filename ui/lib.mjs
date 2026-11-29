@@ -44,3 +44,6 @@ export const registerAll = (folder) => http("POST", "register-all", { folder })
 
 /** The companion's own registry entries. Returns {radar_available, entries[]}. */
 export const getRegistry = () => http("GET", "registry")
+
+/** Open the native OS folder picker. Returns {folder: string | null} (null = cancelled). */
+export const pickFolder = () => http("POST", "pick-folder", {})
