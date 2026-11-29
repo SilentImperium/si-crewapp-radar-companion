@@ -1,0 +1,46 @@
+{
+  "name": "si-crewapp-radar-companion",
+  "version": "0.1.0",
+  "displayName": "Radar Companion",
+  "description": "Point it at a folder of local git clones: it scans every subfolder, registers each one in its own registry, and - when Issue Radar is running - onboards it as a connected repo plus a crew. Bulk repo-and-crew onboarding in one pass, with add-only re-scans that never touch a crew whose folder has vanished.",
+  "author": "Silent Imperium",
+  "license": "MIT",
+  "iconPath": "assets/icon.png",
+  "minKiroCrewVersion": "0.7.2",
+  "defaultEnabled": false,
+  "tags": ["issue-radar", "crews", "onboarding", "git", "bulk", "developer-tools"],
+  "platform": {
+    "os": ["windows", "linux", "macos"]
+  },
+  "highlights": [
+    "Scan a folder of local clones and onboard every repo at once",
+    "Each repo is registered in the companion's own registry, then as a connected repo + a crew in Issue Radar",
+    "Add-only re-scans: new folders are registered, known ones skipped, vanished ones marked stale - their crews are never touched",
+    "Crews are auto-named from the repo, falling back to Issue Radar's own name suggestions on a clash",
+    "Degrades gracefully: with Issue Radar off it still scans and keeps its registry, and tells you so"
+  ],
+  "ui": {
+    "entry": "index.mjs",
+    "pages": [
+      {
+        "route": "/apps/si-crewapp-radar-companion",
+        "label": "Radar Companion",
+        "icon": "Radar"
+      }
+    ]
+  },
+  "backend": {
+    "hooks": {
+      "routes": "backend.app_hooks:register_routes",
+      "on_startup": "backend.app_hooks:on_startup",
+      "on_shutdown": "backend.app_hooks:on_shutdown"
+    }
+  },
+  "permissions": {
+    "api": [
+      "/apps/si-crewapp-radar-companion/api",
+      "/apps/si-crewapp-radar-companion/api/*"
+    ],
+    "storage": true
+  }
+}

@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.pyc
+
+# local scratch
+*.log
+.DS_Store
+
+# companion registry (per-user data lives in the app data dir, not the repo)
+data/
