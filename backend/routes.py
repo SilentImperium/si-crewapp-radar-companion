@@ -18,19 +18,14 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import datetime, timezone
 from typing import Any
 
 from aiohttp import web
 
-from . import _host, picker, radar, registry, scanner
+from . import _host, health, picker, radar, registry, scanner
 
 logger = logging.getLogger("kirocrew.app.si-crewapp-radar-companion")
-
-_IDENTITY_KEYS = ("provider", "host", "owner", "repo")
-
-
-def _identity(entry: dict[str, Any]) -> str:
-    return "|".join(str(entry.get(k) or "") for k in _IDENTITY_KEYS)
 
 
 async def _body(request: web.Request) -> dict[str, Any]:
@@ -110,6 +105,10 @@ def _register_one(entry: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
 async def _scan(request: web.Request, ctx: Any = None) -> web.Response:
     body = await _body(request)
     folder = str(body.get("folder") or "").strip()
@@ -120,10 +119,11 @@ async def _scan(request: web.Request, ctx: Any = None) -> web.Response:
 
     repos: list[dict[str, Any]] = []
     present: list[str] = []
+    snapshots: list[dict[str, Any]] = []
     for item in found:
-        identity = _identity(item)
+        identity = registry.identity_for(item)
         registered = registry.find(identity) is not None
-        if radar_ok:
+        if radar_ok and item.get("owner") and item.get("repo"):
             connected = radar.is_repo_connected(
                 item["owner"], item["repo"], item["provider"], item["host"]
             )
@@ -132,22 +132,42 @@ async def _scan(request: web.Request, ctx: Any = None) -> web.Response:
             )
         else:
             connected, crews = False, []
-        repos.append(
+        enriched: dict[str, Any] = {
+            **item,
+            "registered": registered,
+            "connected": connected,
+            "crew_count": len(crews),
+            "crew_id": str(crews[0].get("id") or "") if crews else None,
+        }
+        health_info = health.assess(enriched, radar_ok)
+        # persist the health snapshot so the registry doubles as a health ledger
+        snapshots.append(
             {
-                **item,
-                "registered": registered,
+                "folder": item.get("folder"),
+                "name": item.get("name"),
+                "owner": item.get("owner"),
+                "repo": item.get("repo"),
+                "provider": item.get("provider"),
+                "host": item.get("host"),
+                "url": item.get("url"),
+                "git": item.get("git"),
+                "health": health_info["health"],
+                "last_seen": _now_iso(),
                 "connected": connected,
-                "crew_count": len(crews),
-                "crew_id": str(crews[0].get("id") or "") if crews else None,
+                "crew_id": enriched["crew_id"],
             }
         )
+        repos.append({**enriched, **health_info, "identity": identity})
         present.append(identity)
 
-    # mark any previously-registered entry whose folder is no longer present as stale
+    # the companion tracks health: refresh every scanned folder in one write
+    registry.bulk_upsert_health(snapshots)
+
+    # mark any previously-tracked entry whose folder is no longer present as stale
     gone = [
-        _identity(e)
+        registry.identity_for(e)
         for e in registry.load()
-        if _identity(e) not in set(present)
+        if registry.identity_for(e) not in set(present)
     ]
     if gone:
         registry.mark_stale(gone)
@@ -177,7 +197,13 @@ async def _register_all(request: web.Request, ctx: Any = None) -> web.Response:
     results: list[dict[str, Any]] = []
     registered = 0
     for item in found:
-        identity = _identity(item)
+        # only folders with a git identity can be registered / on-boarded
+        if not item.get("owner") or not item.get("repo"):
+            results.append(
+                {"name": item.get("name"), "skipped": True, "reason": "no git identity"}
+            )
+            continue
+        identity = registry.identity_for(item)
         if registry.find(identity) is not None:
             results.append({"owner": item["owner"], "repo": item["repo"], "skipped": True})
             continue

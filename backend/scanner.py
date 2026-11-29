@@ -95,11 +95,20 @@ def _parse_remote(url: str) -> dict[str, str] | None:
     return None
 
 
-def scan_folder(folder: str) -> list[dict[str, Any]]:
-    """Every immediate subdirectory of *folder* that is a git clone with an origin.
+def _is_repo(clone_dir: Path) -> bool:
+    """True when *clone_dir* is a git work tree (a ``.git`` dir, or a worktree file)."""
+    git = clone_dir / ".git"
+    return git.is_dir() or git.is_file()
 
-    Each result carries the local fields (``folder``, ``name``, ``url``) and the
-    parsed identity (``provider``, ``host``, ``owner``, ``repo``).
+
+def scan_folder(folder: str) -> list[dict[str, Any]]:
+    """Every immediate subdirectory of *folder*, with its git state and identity.
+
+    Each result carries the local fields (``folder``, ``name``, ``url``), a
+    ``git`` block (``is_repo``, ``has_origin``, ``url``) and -- when the origin
+    parses -- the identity (``provider``, ``host``, ``owner``, ``repo``). Plain
+    folders and repos without a parseable origin are still returned (with a
+    ``git`` block and no identity) so the caller can surface their health.
     """
     root = Path(folder)
     if not root.is_dir():
@@ -109,10 +118,14 @@ def scan_folder(folder: str) -> list[dict[str, Any]]:
         if not child.is_dir():
             continue
         url = _read_origin_url(child)
-        if not url:
-            continue
-        key = _parse_remote(url)
-        if not key:
-            continue
-        out.append({"folder": str(child), "name": child.name, "url": url, **key})
+        item: dict[str, Any] = {
+            "folder": str(child),
+            "name": child.name,
+            "url": url,
+            "git": {"is_repo": _is_repo(child), "has_origin": bool(url), "url": url},
+        }
+        key = _parse_remote(url) if url else None
+        if key:
+            item.update(key)
+        out.append(item)
     return out

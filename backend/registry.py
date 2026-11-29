@@ -19,14 +19,35 @@ from ._host import app_data_dir
 
 _lock = threading.Lock()
 
-SCHEMA = "si-crewapp-radar-companion/registry@1"
+SCHEMA = "si-crewapp-radar-companion/registry@2"
 
 #: The identity that names a repository across re-scans: provider|host|owner|repo.
 _IDENTITY_KEYS = ("provider", "host", "owner", "repo")
 
+#: The volatile + snapshot fields a health upsert refreshes. Add-only: a scan never
+#: downgrades ``status`` (a ``registered`` entry stays registered).
+_SNAPSHOT_KEYS = (
+    "folder", "name", "url", "owner", "repo", "provider", "host",
+    "git", "health", "last_seen", "connected", "crew_id",
+)
+
 
 def _identity(entry: dict[str, Any]) -> str:
-    return "|".join(str(entry.get(k) or "") for k in _IDENTITY_KEYS)
+    """Name an entry across re-scans.
+
+    A folder with a git identity is named ``provider|host|owner|repo``; a folder
+    with no git identity (plain folder / no origin) is named ``folder:<path>`` so
+    it can still be tracked in the health ledger until it gains an identity.
+    """
+    keys = [str(entry.get(k) or "") for k in _IDENTITY_KEYS]
+    if any(keys):
+        return "|".join(keys)
+    return f"folder:{entry.get('folder') or ''}"
+
+
+def identity_for(entry: dict[str, Any]) -> str:
+    """Public: the identity string that names *entry* (see :func:`_identity`)."""
+    return _identity(entry)
 
 
 def path() -> Path:
@@ -77,6 +98,36 @@ def upsert(entry: dict[str, Any]) -> dict[str, Any]:
             entries.append(stored)
         _write({"schema": SCHEMA, "entries": entries})
     return stored
+
+
+def bulk_upsert_health(snapshots: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Record a health snapshot for many entries in a single write (add-only).
+
+    Each *snapshot* refreshes the volatile/snapshot fields of a known entry, or
+    adds it as ``seen`` when new. A ``registered`` entry keeps its status; a
+    ``stale`` entry whose folder has reappeared is revived to ``seen``. Returns
+    the full entry list as stored.
+    """
+    with _lock:
+        entries = load()
+        index = {_identity(e): i for i, e in enumerate(entries)}
+        for snap in snapshots:
+            identity = _identity(snap)
+            i = index.get(identity)
+            if i is None:
+                entries.append({"status": "seen"})
+                i = len(entries) - 1
+                index[identity] = i
+            stored = entries[i]
+            if stored.get("status") == "stale":
+                stored["status"] = "seen"  # the folder is back
+            for k in _SNAPSHOT_KEYS:
+                v = snap.get(k)
+                if v is not None:
+                    stored[k] = v
+            stored.setdefault("status", "seen")
+        _write({"schema": SCHEMA, "entries": entries})
+    return entries
 
 
 def mark_stale(identities: list[str]) -> int:
