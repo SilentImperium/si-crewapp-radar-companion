@@ -8,7 +8,8 @@ two host surfaces:
 2. The route records the gateway's ``RouteRegistry`` accepts (App Kit level 1):
    a frozen :class:`Route` with a ``method``, a ``path`` (relative to
    ``/api/apps/si-crewapp-radar-companion``) and a ``handler`` callable as
-   ``handler(request)``.
+   ``handler(request, ctx)`` (current gateways pass the app context; older
+   ones call ``handler(request)`` - handlers accept the context optionally).
 
 Everything else the app does -- reaching Issue Radar's store layer in-process --
 lives in :mod:`radar`. Nothing in this module imports ``kiro_crew``.
@@ -32,7 +33,8 @@ class Route:
     """One route record for the gateway's ``RouteRegistry``.
 
     ``path`` is relative to ``/api/apps/si-crewapp-radar-companion``; ``handler``
-    is called as ``handler(request)`` and returns a web response.
+    is called as ``handler(request, ctx)`` (or ``handler(request)`` on older
+    gateways) and returns a web response.
     """
 
     method: str

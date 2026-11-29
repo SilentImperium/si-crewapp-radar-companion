@@ -1,7 +1,8 @@
 """HTTP routes for SI Radar Companion, served in-process by the gateway.
 
-Mounted at ``/api/apps/si-crewapp-radar-companion/``. Each handler takes a single
-aiohttp ``request`` and returns a ``web.json_response``. The routes:
+Mounted at ``/api/apps/si-crewapp-radar-companion/``. Each handler takes an aiohttp
+``request`` plus the app ``ctx`` (current gateways pass it; older ones don't - the
+default keeps both working) and returns a ``web.json_response``. The routes:
 
     POST /scan          {folder}         -> {folder, radar_available, repos[], count}
     POST /register      {owner, repo...} -> {ok, crew_id, radar_available, errors[]}
@@ -109,7 +110,7 @@ def _register_one(entry: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-async def _scan(request: web.Request) -> web.Response:
+async def _scan(request: web.Request, ctx: Any = None) -> web.Response:
     body = await _body(request)
     folder = str(body.get("folder") or "").strip()
     if not folder:
@@ -156,7 +157,7 @@ async def _scan(request: web.Request) -> web.Response:
     )
 
 
-async def _register(request: web.Request) -> web.Response:
+async def _register(request: web.Request, ctx: Any = None) -> web.Response:
     body = await _body(request)
     if not str(body.get("owner") or "") or not str(body.get("repo") or ""):
         return web.json_response({"error": "owner and repo are required"}, status=400)
@@ -166,7 +167,7 @@ async def _register(request: web.Request) -> web.Response:
     return web.json_response(result)
 
 
-async def _register_all(request: web.Request) -> web.Response:
+async def _register_all(request: web.Request, ctx: Any = None) -> web.Response:
     body = await _body(request)
     folder = str(body.get("folder") or "").strip()
     if not folder:
@@ -194,7 +195,7 @@ async def _register_all(request: web.Request) -> web.Response:
     )
 
 
-async def _pick_folder(request: web.Request) -> web.Response:
+async def _pick_folder(request: web.Request, ctx: Any = None) -> web.Response:
     # The native dialog blocks its thread for as long as it is open; keep the
     # gateway's event loop free while the user is choosing.
     try:
@@ -204,7 +205,7 @@ async def _pick_folder(request: web.Request) -> web.Response:
     return web.json_response({"folder": path})
 
 
-async def _registry(request: web.Request) -> web.Response:
+async def _registry(request: web.Request, ctx: Any = None) -> web.Response:
     entries = registry.load()
     radar_ok = radar.available()
     if radar_ok:
