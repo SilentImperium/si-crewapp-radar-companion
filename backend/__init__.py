@@ -1,1 +1,1 @@
-"""Radar Companion backend (in-process hooks app)."""
+"""SI Radar Companion backend (in-process hooks app)."""

@@ -1,7 +1,7 @@
 {
   "name": "si-crewapp-radar-companion",
   "version": "0.1.0",
-  "displayName": "Radar Companion",
+  "displayName": "SI Radar Companion",
   "description": "Point it at a folder of local git clones: it scans every subfolder, registers each one in its own registry, and - when Issue Radar is running - onboards it as a connected repo plus a crew. Bulk repo-and-crew onboarding in one pass, with add-only re-scans that never touch a crew whose folder has vanished.",
   "author": "Silent Imperium",
   "license": "MIT",
@@ -24,7 +24,7 @@
     "pages": [
       {
         "route": "/apps/si-crewapp-radar-companion",
-        "label": "Radar Companion",
+        "label": "SI Radar Companion",
         "icon": "Radar"
       }
     ]

@@ -1,4 +1,4 @@
-// Radar Companion - dashboard page bundle.
+// SI Radar Companion - dashboard page bundle.
 //
 // Hand-written ESM (no build step): the Kiro Crew host loads this module and
 // renders the default-exported component. React and lucide-react are injected
@@ -227,7 +227,7 @@ export default function RadarCompanionApp() {
       h(
         "div",
         null,
-        h("div", { className: "rc-title", style: { fontSize: 22, fontWeight: 700 } }, "Radar Companion"),
+        h("div", { className: "rc-title", style: { fontSize: 22, fontWeight: 700 } }, "SI Radar Companion"),
         h("div", { style: { fontSize: 12, color: "#8b98ad", marginTop: 2 } },
           "Point it at a folder of clones. Every repo is registered, then on-boarded into Issue Radar as a crew.")
       )
@@ -355,6 +355,5 @@ export default function RadarCompanionApp() {
       { style: { marginTop: 22, fontSize: 12, color: "#5a6678", display: "flex", gap: 8, alignItems: "center" } },
       h(Users, { size: 13 }),
       "Re-scans are add-only: new folders register, known ones are skipped, and a folder that vanished is marked stale - its crew is never touched.")
-    )
   )
 }

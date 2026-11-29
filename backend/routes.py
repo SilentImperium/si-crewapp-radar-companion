@@ -1,4 +1,4 @@
-"""HTTP routes for Radar Companion, served in-process by the gateway.
+"""HTTP routes for SI Radar Companion, served in-process by the gateway.
 
 Mounted at ``/api/apps/si-crewapp-radar-companion/``. Each handler takes a single
 aiohttp ``request`` and returns a ``web.json_response``. The routes:

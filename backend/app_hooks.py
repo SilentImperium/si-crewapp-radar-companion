@@ -1,7 +1,7 @@
 """The three ``backend.hooks`` entries: ``routes``, ``on_startup``, ``on_shutdown``.
 
 The gateway executes this file once per hook entry, so it holds no state of its
-own; the route records live in :mod:`routes`. Radar Companion has no background
+own; the route records live in :mod:`routes`. SI Radar Companion has no background
 work to start or stop -- its registry is file-backed and Issue Radar is reached
 in-process on demand -- so startup and shutdown are no-ops that keep the
 manifest's three hook entries honest.

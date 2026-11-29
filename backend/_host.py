@@ -1,4 +1,4 @@
-"""The Kiro Crew gateway seam for Radar Companion, in one module.
+"""The Kiro Crew gateway seam for SI Radar Companion, in one module.
 
 An external app's Python runs inside the gateway process. This app needs exactly
 two host surfaces:

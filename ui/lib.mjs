@@ -1,4 +1,4 @@
-// Radar Companion - shared UI helpers.
+// SI Radar Companion - shared UI helpers.
 //
 // Imported by the UI bundle (index.mjs). All traffic goes to the Kiro Crew
 // gateway's own in-process route registry at /api/apps/si-crewapp-radar-companion/*
